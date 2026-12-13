@@ -1,0 +1,1 @@
+Place the complete, unedited exports of every AI conversation used for this assessment in this folder. Do not replace exports with summaries. Redact credentials, personal information, and local file paths where necessary. This placeholder is not a substitute for the required conversation exports.
