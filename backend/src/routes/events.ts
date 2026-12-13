@@ -53,7 +53,7 @@ router.put("/:id", adminOnly, asyncHandler(async (req, res) => {
     const data: any = { ...parsed.data };
     if (data.startsAt) data.startsAt = new Date(data.startsAt);
     if (data.code) data.code = data.code.toUpperCase();
-    const event = await prisma.event.update({ where: { id: req.params.id }, data });
+    const event = await prisma.event.update({ where: { id: String(req.params.id) }, data });
     res.json(event);
   } catch (error: any) {
     if (error.code === "P2002") return res.status(409).json({ message: "Event code already exists" });
@@ -64,7 +64,7 @@ router.put("/:id", adminOnly, asyncHandler(async (req, res) => {
 
 router.delete("/:id", adminOnly, asyncHandler(async (req, res) => {
   try {
-    await prisma.event.delete({ where: { id: req.params.id } });
+    await prisma.event.delete({ where: { id: String(req.params.id) } });
     res.json({ message: "Event deleted" });
   } catch (error: any) {
     if (error.code === "P2025") return res.status(404).json({ message: "Event not found" });
@@ -77,7 +77,7 @@ router.post("/:id/add-seats", adminOnly, asyncHandler(async (req, res) => {
   const seats = z.number().int().positive().safeParse(req.body.seats);
   if (!seats.success) return res.status(400).json({ message: "Seats must be a positive whole number" });
   try {
-    const event = await prisma.event.update({ where: { id: req.params.id }, data: { seats: { increment: seats.data } } });
+    const event = await prisma.event.update({ where: { id: String(req.params.id) }, data: { seats: { increment: seats.data } } });
     res.json(event);
   } catch (error: any) {
     if (error.code === "P2025") return res.status(404).json({ message: "Event not found" });
@@ -89,7 +89,7 @@ router.post("/:id/book", asyncHandler(async (req, res) => {
   const tickets = z.number().int().positive().safeParse(req.body.tickets);
   if (!tickets.success) return res.status(400).json({ message: "Tickets must be a positive whole number" });
   const booking = await prisma.$transaction(async tx => {
-    const event = await tx.event.findUnique({ where: { id: req.params.id } });
+    const event = await tx.event.findUnique({ where: { id: String(req.params.id) } });
     if (!event) throw Object.assign(new Error("Event not found"), { status: 404 });
     if (event.startsAt <= new Date()) throw Object.assign(new Error("Past events cannot be booked"), { status: 400 });
     if (event.seats < tickets.data) throw Object.assign(new Error("Not enough seats available"), { status: 409 });

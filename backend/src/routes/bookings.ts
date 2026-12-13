@@ -17,7 +17,7 @@ router.get("/me", asyncHandler(async (req, res) => {
 
 router.post("/:id/cancel", asyncHandler(async (req, res) => {
   const result = await prisma.$transaction(async tx => {
-    const booking = await tx.booking.findUnique({ where: { id: req.params.id }, include: { event: true } });
+    const booking = await tx.booking.findUnique({ where: { id: String(req.params.id) }, include: { event: true } });
     if (!booking) throw Object.assign(new Error("Booking not found"), { status: 404 });
     if (booking.userId !== req.user!.id) throw Object.assign(new Error("You cannot cancel another user's booking"), { status: 403 });
     if (booking.status === "CANCELLED") throw Object.assign(new Error("Booking is already cancelled"), { status: 409 });

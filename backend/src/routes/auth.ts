@@ -13,7 +13,7 @@ const registerSchema = z.object({
 });
 const loginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
 
-function tokenFor(user: { id: string; role: "USER" | "ADMIN" }) {
+function tokenFor(user: { id: string; role: string }) {
   const secret = process.env.JWT_SECRET;
   if (!secret) throw new Error("JWT_SECRET is not configured");
   return jwt.sign({ role: user.role }, secret, { subject: user.id, expiresIn: "1d" });
