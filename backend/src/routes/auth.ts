@@ -29,7 +29,43 @@ router.post("/register", asyncHandler(async (req, res) => {
   const user = await prisma.user.create({ data: { name: parsed.data.name, email, passwordHash } });
   return res.status(201).json({ token: tokenFor(user), user: { id: user.id, name: user.name, email: user.email, role: user.role } });
 }));
+router.post("/create-admin", asyncHandler(async (req, res) => {
+  const setupKey = process.env.ADMIN_SETUP_KEY;
 
+  if (!setupKey || req.headers["x-admin-setup-key"] !== setupKey) {
+    return res.status(403).json({ message: "Not authorized" });
+  }
+
+  const parsed = registerSchema.safeParse(req.body);
+
+  if (!parsed.success) {
+    return res.status(400).json({ message: "Invalid registration details" });
+  }
+
+  const email = parsed.data.email.toLowerCase();
+
+  const existing = await prisma.user.findUnique({ where: { email } });
+
+  if (existing) {
+    return res.status(409).json({ message: "Email is already registered" });
+  }
+
+  const passwordHash = await bcrypt.hash(parsed.data.password, 12);
+
+  const user = await prisma.user.create({
+    data: {
+      name: parsed.data.name,
+      email,
+      passwordHash,
+      role: "ADMIN"
+    }
+  });
+
+  return res.status(201).json({
+    message: "Admin account created successfully",
+    user: { id: user.id, name: user.name, email: user.email, role: user.role }
+  });
+}));
 router.post("/login", asyncHandler(async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: "Email and password are required" });
