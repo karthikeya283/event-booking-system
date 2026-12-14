@@ -66,6 +66,38 @@ router.post("/create-admin", asyncHandler(async (req, res) => {
     user: { id: user.id, name: user.name, email: user.email, role: user.role }
   });
 }));
+router.post("/reset-admin", asyncHandler(async (req, res) => {
+  const setupKey = process.env.ADMIN_SETUP_KEY;
+
+  if (!setupKey || req.headers["x-admin-setup-key"] !== setupKey) {
+    return res.status(403).json({ message: "Not authorized" });
+  }
+
+  const parsed = registerSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ message: "Invalid details" });
+  }
+
+  const email = parsed.data.email.toLowerCase();
+  const passwordHash = await bcrypt.hash(parsed.data.password, 12);
+
+  const user = await prisma.user.upsert({
+    where: { email },
+    update: { passwordHash, role: "ADMIN" },
+    create: {
+      name: parsed.data.name,
+      email,
+      passwordHash,
+      role: "ADMIN"
+    }
+  });
+
+  return res.json({
+    message: "Admin password reset successfully",
+    email: user.email,
+    role: user.role
+  });
+}));
 router.post("/login", asyncHandler(async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: "Email and password are required" });
